@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Desk — AI Chatbot for Student Queries</title>
+<style>
+  :root{
+    --paper:#F6F3EC;
+    --card:#FFFDF8;
+    --navy:#1C2A44;
+    --navy-ink:#101a2e;
+    --gold:#C08A28;
+    --gold-soft:#EADFC2;
+    --line:#D8D0BC;
+    --user-bubble:#E7ECF5;
+    --text:#232323;
+    --muted:#726B5C;
+    --good:#3E7A4C;
+    --mid:#B37B1F;
+    --low:#A5453A;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(28,42,68,0.05) 1px, transparent 0);
+    background-size: 22px 22px;
+    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+    color:var(--text);
+    display:flex;
+    justify-content:center;
+    padding:28px 14px 40px;
+    min-height:100vh;
+  }
+  .desk{
+    width:100%;
+    max-width:640px;
+  }
+  .board{
+    background:var(--navy);
+    color:#F3EEDF;
+    border-radius:14px 14px 0 0;
+    padding:22px 26px 20px;
+    position:relative;
+    overflow:hidden;
+    border:1px solid var(--navy-ink);
+  }
+  .board::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 2px, transparent 2px, transparent 10px);
+    pointer-events:none;
+  }
+  .eyebrow{
+    font-family: 'Courier New', Courier, monospace;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    font-size:11px;
+    color:var(--gold);
+    margin-bottom:8px;
+  }
+  .board h1{
+    margin:0 0 6px;
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:.01em;
+  }
+  .board p{
+    margin:0;
+    font-size:13.5px;
+    color:#C9D1E0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height:1.5;
+    max-width:46ch;
+  }
+
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:16px 18px;
+    background:var(--gold-soft);
+    border-left:1px solid var(--line);
+    border-right:1px solid var(--line);
+  }
+  .chip{
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size:12.5px;
+    background:var(--card);
+    border:1px solid #C7B888;
+    color:var(--navy);
+    padding:6px 12px;
+    border-radius:20px;
+    cursor:pointer;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .chip:hover{ transform:translateY(-1px); box-shadow:0 2px 6px rgba(28,42,68,0.15); }
+
+  .window{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-top:none;
+    height:420px;
+    overflow-y:auto;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  .row{ display:flex; }
+  .row.user{ justify-content:flex-end; }
+  .row.bot{ justify-content:flex-start; }
+
+  .bubble{
+    max-width:82%;
+    padding:11px 14px;
+    border-radius:10px;
+    font-size:14.5px;
+    line-height:1.5;
+  }
+  .row.user .bubble{
+    background:var(--user-bubble);
+    border:1px solid #C7D2E5;
+    border-bottom-right-radius:2px;
+  }
+  .row.bot .bubble-wrap{ max-width:86%; }
+  .row.bot .bubble{
+    background:#fff;
+    border:1px solid var(--line);
+    border-bottom-left-radius:2px;
+    box-shadow:0 1px 0 rgba(0,0,0,0.02);
+  }
+
+  .stamp{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    margin-top:6px;
+    padding:3px 9px 3px 8px;
+    border:1.5px solid currentColor;
+    border-radius:4px;
+    font-family:'Courier New', Courier, monospace;
+    font-size:10.5px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    transform: rotate(-1.2deg);
+    opacity:0.9;
+  }
+  .stamp.good{ color:var(--good); }
+  .stamp.mid{ color:var(--mid); }
+  .stamp.low{ color:var(--low); }
+  .stamp .dot{ width:6px; height:6px; border-radius:50%; background:currentColor; }
+
+  .inputbar{
+    display:flex;
+    gap:8px;
+    padding:14px;
+    background:var(--gold-soft);
+    border:1px solid var(--line);
+    border-top:none;
+    border-radius:0 0 14px 14px;
+  }
+  .inputbar input{
+    flex:1;
+    padding:11px 14px;
+    border-radius:8px;
+    border:1px solid #C7B888;
+    font-size:14.5px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background:#fff;
+    outline:none;
+  }
+  .inputbar input:focus{ border-color:var(--navy); }
+  .inputbar button{
+    background:var(--navy);
+    color:#F3EEDF;
+    border:none;
+    padding:0 18px;
+    border-radius:8px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    transition: background .15s ease;
+  }
+  .inputbar button:hover{ background:var(--navy-ink); }
+
+  .foot{
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size:11.5px;
+    color:var(--muted);
+    text-align:center;
+    margin-top:10px;
+    line-height:1.5;
+  }
+
+  .window::-webkit-scrollbar{ width:8px; }
+  .window::-webkit-scrollbar-thumb{ background:var(--line); border-radius:8px; }
+</style>
+</head>
+<body>
+<div class="desk">
+  <div class="board">
+    <div class="eyebrow">Student Enquiry Desk · NLP Chatbot</div>
+    <h1>Campus Desk</h1>
+    <p>Ask about admissions, courses, fees, internships, or placements. Every answer is matched by a TF-IDF intent classifier trained on our FAQ dataset — the stamp under each reply shows what topic it matched and how confident the match was.</p>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="window" id="window"></div>
+
+  <div class="inputbar">
+    <input id="input" type="text" placeholder="e.g. What documents do I need for admission?" autocomplete="off">
+    <button id="send">Ask</button>
+  </div>
+
+  <div class="foot">Runs fully in your browser: tokenizing, TF-IDF vectorizing, and cosine-similarity intent matching happen client-side against the self-created FAQ dataset — no server call.</div>
+</div>
+
+<script>
+const DATASET = [{"intent": "eligibility_criteria", "domain": "admissions", "examples": ["What is the eligibility criteria for admission", "Am I eligible to apply to this college", "What marks do I need to get admission", "What are the minimum requirements for admission", "Who can apply for the undergraduate program", "Is there a minimum percentage required for admission", "What qualifications do I need to join this college"], "response": "Admission eligibility generally requires a minimum of 60% marks in your qualifying examination (10+2 for undergraduate programs, a relevant bachelor's degree for postgraduate programs). Specific programs may have additional subject requirements, so please check the individual course page for exact criteria."}, {"intent": "application_process", "domain": "admissions", "examples": ["How do I apply for admission", "What is the application process", "How can I submit my application form", "Steps to apply to the college", "Where do I fill the admission form", "How to register for admission online", "Can I apply online for a course"], "response": "You can apply online through the admissions portal on our official website. Fill in your personal and academic details, upload the required documents, pay the application fee, and submit the form. You will receive a confirmation email with your application number."}, {"intent": "application_deadline", "domain": "admissions", "examples": ["What is the last date to apply", "When does the admission process close", "Application deadline for this year", "By when should I submit my form", "Is the admission window still open", "When do admissions start and end"], "response": "Admissions typically open in May and close by the end of July, though exact dates vary by program and academic year. Please check the admissions calendar on our website for the current deadline, as late applications are generally not accepted."}, {"intent": "required_documents", "domain": "admissions", "examples": ["What documents are required for admission", "Which certificates do I need to submit", "Document checklist for admission", "What papers should I upload with my application", "Do I need to submit a transfer certificate", "List of documents needed for enrollment"], "response": "You'll need your 10th and 12th mark sheets, transfer certificate, migration certificate, passport-size photographs, a valid ID proof, and category certificate (if applicable). Some programs may also require entrance exam scorecards."}, {"intent": "entrance_exam", "domain": "admissions", "examples": ["Is there an entrance exam for admission", "Do I need to clear an entrance test", "What entrance exams are accepted", "How is the entrance exam conducted", "Is JEE or CET required for admission", "When is the entrance exam held"], "response": "Admission to most programs is based on scores from national or state-level entrance exams such as JEE, CET, or an equivalent test, depending on your course. Some programs also offer direct admission based on qualifying marks. Check your course page for the specific requirement."}, {"intent": "courses_offered", "domain": "courses", "examples": ["What courses does the college offer", "List of programs available", "Which degrees can I study here", "What branches are available in engineering", "Do you offer a computer science course", "What undergraduate courses are available", "Tell me about the programs offered"], "response": "We offer undergraduate and postgraduate programs across Engineering (Computer Science, Electronics, Mechanical, Civil), Management (BBA, MBA), Commerce, and Science streams. You can view the full list of programs and specializations on the Courses page of our website."}, {"intent": "course_duration", "domain": "courses", "examples": ["How long is the engineering course", "What is the duration of the MBA program", "How many years does this course take", "Duration of the computer science degree", "Is this a 3 year or 4 year course"], "response": "Most undergraduate engineering programs run for 4 years (8 semesters), while undergraduate commerce and science degrees are typically 3 years. Postgraduate programs like MBA and M.Tech generally take 2 years to complete."}, {"intent": "syllabus_info", "domain": "courses", "examples": ["Where can I find the syllabus", "What subjects are taught in first year", "Can you share the course curriculum", "What is covered in the computer science syllabus", "Is the syllabus available online"], "response": "The detailed syllabus and semester-wise curriculum for each program is available on the respective course page under 'Curriculum'. It includes core subjects, electives, lab work, and project requirements for every semester."}, {"intent": "faculty_info", "domain": "courses", "examples": ["Who are the faculty members", "Tell me about the teaching staff", "How experienced are the professors", "What is the student to faculty ratio", "Are the faculty members PhD qualified"], "response": "Our faculty includes experienced professors, many with PhDs and industry backgrounds, maintaining a healthy student-to-faculty ratio for personalized attention. Faculty profiles with qualifications and research interests are listed on the department pages."}, {"intent": "course_switch", "domain": "courses", "examples": ["Can I change my branch after first year", "Is branch transfer allowed", "How do I switch to a different course", "Can I change my major later", "Is it possible to move from one department to another"], "response": "Branch or course change is generally allowed after the first year, subject to seat availability and your first-year academic performance. You'll need to apply through the academic office within the specified window during the second semester."}, {"intent": "fee_structure", "domain": "fees", "examples": ["What is the fee structure", "How much does the course cost", "What are the total fees for the program", "Tell me the fee details for engineering", "How much is the annual tuition fee"], "response": "Tuition fees vary by program, ranging roughly from INR 80,000 to 2,50,000 per year depending on the course and specialization. A detailed, program-wise fee breakdown including tuition, hostel, and other charges is available on the Fees page."}, {"intent": "fee_payment_methods", "domain": "fees", "examples": ["How can I pay my fees", "What payment methods are accepted", "Can I pay fees online", "Is there an option to pay fees in installments", "Which banks accept the fee challan"], "response": "Fees can be paid online via net banking, debit/credit card, or UPI through the student portal, or offline via demand draft at the accounts office. Many programs also allow semester-wise installment payments on request."}, {"intent": "scholarship_info", "domain": "fees", "examples": ["Are there any scholarships available", "How do I apply for a scholarship", "Is there a merit scholarship", "Do you offer financial aid", "What scholarships can I get based on my marks"], "response": "We offer merit-based scholarships for top-scoring students, need-based financial aid, and government scholarships for eligible categories. You can apply through the Scholarships section of the student portal after admission confirmation."}, {"intent": "fee_refund", "domain": "fees", "examples": ["Can I get a refund if I cancel admission", "What is the fee refund policy", "Will I get my money back if I withdraw", "How much refund will I get after cancellation"], "response": "Refunds follow the UGC/AICTE-prescribed slab system: a higher percentage is refunded the earlier you cancel your admission before the course start date. Processing usually takes 15-20 working days after your withdrawal request is approved."}, {"intent": "internship_opportunities", "domain": "internships", "examples": ["Does the college help with internships", "What internship opportunities are available", "How do I find an internship", "Are internships mandatory for my course", "Which companies offer internships to students"], "response": "Yes, our Training & Placement cell partners with companies to offer internships across domains like software development, marketing, finance, and data science. Internships are compulsory in certain semesters and optional but encouraged in others."}, {"intent": "internship_eligibility", "domain": "internships", "examples": ["Who is eligible for internships", "What is the minimum CGPA required for internship", "Can first year students apply for internships", "Eligibility criteria for summer internship"], "response": "Internship eligibility usually requires a minimum CGPA of 6.0 with no active backlogs, and is typically open from the second year onwards. Specific companies may set their own additional criteria during recruitment drives."}, {"intent": "internship_duration", "domain": "internships", "examples": ["How long is the internship program", "What is the duration of a summer internship", "How many weeks does the internship last"], "response": "Summer internships typically run for 6-8 weeks, while semester-long internships as part of the curriculum can extend up to 4-6 months depending on your program's structure."}, {"intent": "internship_process", "domain": "internships", "examples": ["How do I apply for an internship through the college", "What is the internship application process", "How are internships allotted to students"], "response": "The Training & Placement cell shares internship notifications on the student portal; you apply by submitting your resume and completing company-specific tests or interviews. Selected students are informed via email and the placement dashboard."}, {"intent": "placement_stats", "domain": "placements", "examples": ["What is the placement percentage", "How many students got placed last year", "What is the placement record of the college", "Tell me the placement statistics"], "response": "Our placement rate has consistently been above 85% over the last three years, with the Computer Science and Management departments seeing the highest placement rates. Detailed year-wise placement reports are published on the Placements page."}, {"intent": "top_recruiters", "domain": "placements", "examples": ["Which companies visit for placements", "Who are the top recruiters", "Which companies hire from this college", "List of companies that come for campus placements"], "response": "Recruiters visiting our campus include a mix of leading IT, consulting, core engineering, and finance companies, along with several fast-growing startups. The full list of recruiters for the current year is updated on the Placements page."}, {"intent": "placement_process", "domain": "placements", "examples": ["How does the placement process work", "What are the steps in campus recruitment", "How are students shortlisted for placements", "What is the placement drive procedure"], "response": "The placement process starts with pre-placement talks, followed by an online test, technical and HR interviews, and final offer rollouts. Students register through the placement portal at the start of the academic year to be eligible for drives."}, {"intent": "average_package", "domain": "placements", "examples": ["What is the average salary package", "What is the highest package offered", "How much do placed students earn", "What is the average CTC after placement"], "response": "The average annual package is around INR 6-8 LPA, with the highest packages going up to INR 25-30 LPA for top-performing students in select branches. Package details vary by department and recruiting company."}, {"intent": "placement_training", "domain": "placements", "examples": ["Do you provide placement training", "Is there aptitude training before placements", "How does the college prepare students for interviews", "Are there mock interviews conducted"], "response": "The Training & Placement cell conducts aptitude tests, group discussions, mock interviews, and resume-building workshops starting from the third year to prepare students for campus recruitment."}, {"intent": "greeting", "domain": "general", "examples": ["Hi", "Hello", "Hey there", "Good morning", "Hi there, need some help"], "response": "Hello! I'm your college assistant. I can help with questions about admissions, courses, fees, internships, and placements. What would you like to know?"}, {"intent": "thanks", "domain": "general", "examples": ["Thank you", "Thanks a lot", "That was helpful, thanks", "Thanks for the info"], "response": "You're welcome! Feel free to ask if you have any more questions about admissions, courses, fees, internships, or placements."}]
+;
+
+const STOPWORDS = new Set(["a","an","the","is","are","was","were","am","be","been","being","i","you","he","she","it","we","they","me","him","her","us","them","my","your","his","its","our","their","this","that","these","those","do","does","did","doing","have","has","had","having","will","would","shall","should","can","could","may","might","must","to","of","in","on","at","for","with","about","as","by","from","up","down","out","off","over","under","again","further","then","once","and","or","but","if","so","than","too","very","just","please","tell","know"]);
+
+function tokenize(text){
+  return text.toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(t => t && !STOPWORDS.has(t));
+}
+
+// ---- Build TF-IDF corpus from dataset examples ----
+const corpus = []; // {intent, tokens}
+DATASET.forEach(entry => {
+  entry.examples.forEach(ex => corpus.push({intent: entry.intent, tokens: tokenize(ex)}));
+});
+
+const df = {}; // document frequency
+corpus.forEach(doc => {
+  new Set(doc.tokens).forEach(tok => { df[tok] = (df[tok]||0) + 1; });
+});
+const N = corpus.length;
+function idf(tok){ return Math.log((N + 1) / ((df[tok]||0) + 1)) + 1; }
+
+function tfidfVector(tokens){
+  const tf = {};
+  tokens.forEach(t => { tf[t] = (tf[t]||0) + 1; });
+  const vec = {};
+  Object.keys(tf).forEach(t => { vec[t] = (tf[t] / tokens.length) * idf(t); });
+  return vec;
+}
+
+function cosineSim(a, b){
+  let dot = 0, na = 0, nb = 0;
+  for (const k in a){ na += a[k]*a[k]; if (b[k]) dot += a[k]*b[k]; }
+  for (const k in b){ nb += b[k]*b[k]; }
+  if (na === 0 || nb === 0) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+// Precompute vectors for corpus
+corpus.forEach(doc => { doc.vec = tfidfVector(doc.tokens); });
+
+const responseMap = {};
+DATASET.forEach(entry => { responseMap[entry.intent] = entry.response; });
+
+const FALLBACK = "I'm not fully sure about that one. Could you rephrase, or ask me about admissions, courses, fees, internships, or placements?";
+const THRESHOLD = 0.18;
+
+function classify(query){
+  const qTokens = tokenize(query);
+  if (qTokens.length === 0) return {intent:null, confidence:0};
+  const qVec = tfidfVector(qTokens);
+
+  let best = {intent:null, confidence:0};
+  corpus.forEach(doc => {
+    const sim = cosineSim(qVec, doc.vec);
+    if (sim > best.confidence){ best = {intent: doc.intent, confidence: sim}; }
+  });
+  return best;
+}
+
+function getResponse(query){
+  const {intent, confidence} = classify(query);
+  if (!intent || confidence < THRESHOLD){
+    return {text: FALLBACK, intent: intent, confidence: confidence, matched: false};
+  }
+  return {text: responseMap[intent], intent, confidence, matched: true};
+}
+
+// ---- UI wiring ----
+const win = document.getElementById('window');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const chipsEl = document.getElementById('chips');
+
+const TOPICS = [
+  {label:"Admissions", q:"What is the eligibility criteria for admission?"},
+  {label:"Courses", q:"What courses does the college offer?"},
+  {label:"Fees", q:"What is the fee structure?"},
+  {label:"Internships", q:"What internship opportunities are available?"},
+  {label:"Placements", q:"What is the placement percentage?"},
+];
+TOPICS.forEach(t => {
+  const chip = document.createElement('button');
+  chip.className = 'chip';
+  chip.textContent = t.label;
+  chip.onclick = () => { input.value = t.q; handleSend(); };
+  chipsEl.appendChild(chip);
+});
+
+function addRow(role, html){
+  const row = document.createElement('div');
+  row.className = 'row ' + role;
+  row.innerHTML = html;
+  win.appendChild(row);
+  win.scrollTop = win.scrollHeight;
+}
+
+function stampClass(conf){
+  if (conf >= 0.4) return 'good';
+  if (conf >= THRESHOLD) return 'mid';
+  return 'low';
+}
+
+function handleSend(){
+  const q = input.value.trim();
+  if (!q) return;
+  addRow('user', `<div class="bubble">${escapeHtml(q)}</div>`);
+  input.value = '';
+
+  setTimeout(() => {
+    const {text, intent, confidence, matched} = getResponse(q);
+    const cls = matched ? stampClass(confidence) : 'low';
+    const label = matched ? intent.replace(/_/g, ' ') : 'no confident match';
+    const stamp = `<div class="stamp ${cls}"><span class="dot"></span>${label} · ${(confidence*100).toFixed(0)}%</div>`;
+    addRow('bot', `<div class="bubble-wrap"><div class="bubble">${escapeHtml(text)}</div>${stamp}</div>`);
+  }, 260);
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+sendBtn.onclick = handleSend;
+input.addEventListener('keydown', e => { if (e.key === 'Enter') handleSend(); });
+
+// Greeting on load
+addRow('bot', `<div class="bubble-wrap"><div class="bubble">Hello! I'm your college assistant. Ask me about admissions, courses, fees, internships, or placements.</div></div>`);
+</script>
+</body>
+</html>
